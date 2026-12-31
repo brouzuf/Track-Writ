@@ -9,13 +9,15 @@ local T = fr and {
   desc = "Commissions de la guilde : artisans, liste de courses, demandes, offres et classement.",
   tab = "Commissions", title = "Commissions",
   info = "Seuls les joueurs qui ont La Taverne et Track Writ apparaissent.",
-  bags = "Mes sacs", shop = "Courses", board = "Demandes", search = "Chercher", rank = "Classement",
+  bags = "Mes sacs", shop = "À fabriquer", board = "Échanges", search = "Chercher", rank = "Classement",
   take = "Guilde : peuvent la faire", craft = "Guilde : savent la fabriquer",
   canTake = "Peuvent la faire : ", canCraft = "Artisans : ", for_ = "Pour : ",
   nobody = "personne de connu", done = "Commissions : %d terminées sur %d",
   allies = "Partager avec les guildes alliées", empty = "Rien à afficher pour l'instant.",
   crafter = "Artisan", offer = "Offrir", want = "Je cherche", remove = "Retirer", whisper = "Chuchoter",
   wants = "cherche", offers = "offre", you = "Toi",
+  youCan = "Toi : tu peux la faire", youActive = "Toi : quête en cours", youDone = "Toi : déjà faite",
+  surplus = "%d en trop", offered = "Offerte à la guilde", altsCan = "Alts pouvant la faire : ", altsActive = "en cours sur : ", noAlt = "aucun",
   askCraft = "Salut ! Peux-tu me fabriquer %s x%d ?",
   askOffer = "Salut ! Ta commission %s m'intéresse.",
   askWant = "Salut ! J'ai la commission %s pour toi.",
@@ -24,13 +26,15 @@ local T = fr and {
   desc = "Guild writs: crafters, shopping list, requests, offers and ranking.",
   tab = "Writs", title = "Writs",
   info = "Only players who run both La Taverne and Track Writ show up.",
-  bags = "My bags", shop = "Shopping", board = "Requests", search = "Find", rank = "Ranking",
+  bags = "My bags", shop = "To craft", board = "Trades", search = "Find", rank = "Ranking",
   take = "Guild: can take it", craft = "Guild: can craft it",
   canTake = "Can take it: ", canCraft = "Crafters: ", for_ = "For: ",
   nobody = "nobody known", done = "Writs: %d of %d completed",
   allies = "Share with the allied guilds", empty = "Nothing to show yet.",
   crafter = "Crafter", offer = "Offer", want = "Looking for", remove = "Remove", whisper = "Whisper",
   wants = "is looking for", offers = "offers", you = "You",
+  youCan = "You: can take it", youActive = "You: quest in progress", youDone = "You: already done",
+  surplus = "%d spare", offered = "Offered to the guild", altsCan = "Alts who can take it: ", altsActive = "in progress on: ", noAlt = "none",
   askCraft = "Hi! Could you craft %s x%d for me?",
   askOffer = "Hi! I'm interested in your %s.",
   askWant = "Hi! I have %s for you.",
@@ -104,6 +108,26 @@ local function inBags()
   return found
 end
 
+-- Exemplaires dans les sacs et état de la quête. La commission reste dans les sacs
+-- jusqu'à la remise : un exemplaire est donc réservé tant que la quête n'est pas faite.
+local function mySituation(itemID)
+  local w = ns.Writs[itemID]
+  local count = (C_Item.GetItemCount and C_Item.GetItemCount(itemID)) or 0
+  if C_QuestLog.IsQuestFlaggedCompleted(w.quest) then
+    return "done", count, count
+  end
+  local state = C_QuestLog.IsOnQuest(w.quest) and "active" or "todo"
+  return state, count, math.max(0, count - 1)
+end
+
+-- On peut offrir tout exemplaire, sauf celui réservé par une quête en cours
+local function offerable(itemID)
+  local state, count = mySituation(itemID)
+  return count > (state == "active" and 1 or 0)
+end
+
+ns.Offerable = offerable
+
 local function myState()
   local me = ns.Character and ns.Character()
   local bags, mine = inBags(), board()
@@ -117,7 +141,7 @@ local function myState()
     held = encode(function(id, w) return not done(w) and (bags[id] or C_QuestLog.IsOnQuest(w.quest)) end),
     -- Une demande ou une offre périmée n'est plus envoyée
     want = encode(function(id, w) return mine.want[id] and not done(w) and not bags[id] and not C_QuestLog.IsOnQuest(w.quest) end),
-    offer = encode(function(id) return mine.offer[id] and bags[id] end),
+    offer = encode(function(id) return mine.offer[id] and offerable(id) end),
     class = select(2, UnitClass("player")),
   }
 end
@@ -241,6 +265,7 @@ end
 -- Lignes ajoutées à l'infobulle d'une commission (appelé par Core.lua)
 function ns.GuildLines(tooltip, itemID)
   if not m:IsOn() then return end
+  if board().offer[itemID] and ns.Offerable(itemID) then tooltip:AddLine(T.offered, 0.56, 0.72, 0.91) end
   local people = known()
   tooltip:AddDoubleLine(T.take, join(takers(itemID, people)), 0.56, 0.72, 0.91, 1, 1, 1)
   tooltip:AddDoubleLine(T.craft, join(crafters(itemID, people)), 0.56, 0.72, 0.91, 1, 1, 1)
@@ -290,16 +315,46 @@ local function toggleButton(kind, itemID)
   end }
 end
 
+local function statusLine(itemID)
+  local state, _, spare = mySituation(itemID)
+  local text
+  if state == "done" then text = "|cffff4040" .. T.youDone .. "|r"
+  elseif state == "active" then text = "|cffffd100" .. T.youActive .. "|r"
+  else text = "|cff40ff40" .. T.youCan .. "|r" end
+  if spare > 0 then text = text .. "  (" .. T.surplus:format(spare) .. ")" end
+  return text
+end
+
+local function altsLine(itemID)
+  local free, busy = ns.Alts(ns.Writs[itemID])
+  local text = T.altsCan .. (#free > 0 and table.concat(free, ", ") or T.noAlt)
+  if #busy > 0 then text = text .. "  |  |cffffd100" .. T.altsActive .. "|r" .. table.concat(busy, ", ") end
+  return text
+end
+
+local function offerCheck(itemID)
+  local mine = board().offer
+  return { checked = mine[itemID] == true, run = function(self)
+    mine[itemID] = self:GetChecked() and true or nil
+    share(2)
+    refresh()
+  end }
+end
+
 -- Les cinq vues : chacune retourne des lignes { title, detail, itemID, first, second }
 local views = {}
 
 function views.bags()
   local rows, people, bags = {}, known(), inBags()
   for _, itemID in ipairs(ids) do
-    if bags[itemID] then
-      rows[#rows + 1] = { itemID = itemID, title = writName(itemID),
+    local state, count = mySituation(itemID)
+    -- Les quêtes en cours sont listées même sans objet dans les sacs
+    if bags[itemID] or state == "active" then
+      rows[#rows + 1] = { itemID = itemID,
+        title = writName(itemID) .. (count > 1 and (" x" .. count) or ""),
+        status = statusLine(itemID), alts = altsLine(itemID),
         detail = T.canTake .. join(takers(itemID, people)),
-        first = toggleButton("offer", itemID), second = crafterButton(itemID, people) }
+        check = offerable(itemID) and offerCheck(itemID) or nil, second = crafterButton(itemID, people) }
     end
   end
   return rows
@@ -353,6 +408,7 @@ function views.board()
           local list = useful and matches or others
           list[#list + 1] = { itemID = itemID,
             title = label(p) .. " " .. (kind == "offer" and T.offers or T.wants) .. " : " .. writName(itemID),
+            status = statusLine(itemID), alts = altsLine(itemID),
             detail = craftedName(itemID) .. " x" .. w.count,
             first = { text = T.whisper, run = function() whisper(p.name, message) end },
             second = crafterButton(itemID, people) }
@@ -363,6 +419,7 @@ function views.board()
       if has(mine, kind, itemID) then
         own[#own + 1] = { itemID = itemID,
           title = T.you .. " : " .. (kind == "offer" and T.offer or T.want) .. " " .. writName(itemID),
+          status = statusLine(itemID), alts = altsLine(itemID),
           detail = craftedName(itemID) .. " x" .. w.count, first = toggleButton(kind, itemID) }
       end
     end
@@ -377,6 +434,7 @@ function views.search()
   for _, itemID in ipairs(ids) do
     if not (has(mine, "done", itemID) or has(mine, "active", itemID) or bags[itemID]) then
       rows[#rows + 1] = { itemID = itemID, title = writName(itemID),
+        status = statusLine(itemID), alts = altsLine(itemID),
         detail = T.canCraft .. join(crafters(itemID, people)),
         first = toggleButton("want", itemID), second = crafterButton(itemID, people) }
     end
@@ -422,16 +480,20 @@ local function initRow(K, row, data)
       b:SetPoint("RIGHT", -8 - (i - 1) * 94, 0)
       row.buttons[i] = b
     end
-    local function line(anchor, offset, font)
+    row.check = K.NewCheckbox(row, T.offer)
+    row.check:SetPoint("RIGHT", -160, 0)
+    local function line(offset, font)
       local text = K.NewLabel(row, "", font)
-      text:SetPoint(anchor, 8, offset)
+      text:SetPoint("TOPLEFT", 8, offset)
       text:SetPoint("RIGHT", -200, 0)
       text:SetJustifyH("LEFT")
       text:SetWordWrap(false)
       return text
     end
-    row.title = line("TOPLEFT", -4)
-    row.detail = line("BOTTOMLEFT", 4, "GameFontDisableSmall")
+    row.title = line(-4)
+    row.status = line(-19, "GameFontHighlightSmall")
+    row.alts = line(-33, "GameFontHighlightSmall")
+    row.detail = line(-47, "GameFontDisableSmall")
     row:SetScript("OnEnter", function(self)
       if not self.data.itemID then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -442,8 +504,15 @@ local function initRow(K, row, data)
   end
   row.data = data
   row.title:SetText(data.title)
+  row.status:SetText(data.status or "")
+  row.alts:SetText(data.alts or "")
   row.detail:SetText(data.detail or "")
   -- Les rangées sont réutilisées : on réinitialise les deux boutons
+  row.check:SetShown(data.check ~= nil)
+  if data.check then
+    row.check:SetChecked(data.check.checked)
+    row.check:SetScript("OnClick", data.check.run)
+  end
   local actions = {}
   if data.first then actions[#actions + 1] = data.first end
   if data.second then actions[#actions + 1] = data.second end
@@ -459,7 +528,7 @@ end
 
 m:RegisterTab({
   key = "writs", label = T.tab, order = 210,
-  icon = "Interface\\Icons\\INV_Misc_Note_01",
+  icon = "Interface\\AddOns\\TrackWrit\\media\\icon",
   pages = { "trackwrit_guild" },
   build = {
     trackwrit_guild = function()
@@ -474,7 +543,7 @@ m:RegisterTab({
       end
       p.empty = K.NewLabel(p, T.empty, "GameFontDisable")
       p.empty:SetPoint("TOP", 0, -90)
-      p.box = K.NewScrollList(p, 36, function(row, data) initRow(K, row, data) end)
+      p.box = K.NewScrollList(p, 62, function(row, data) initRow(K, row, data) end)
       p.box:SetPoint("TOPLEFT", 0, -60)
       p.box:SetPoint("BOTTOMRIGHT", -20, 0)
       function p:Refresh()

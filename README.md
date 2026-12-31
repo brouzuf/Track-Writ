@@ -23,9 +23,12 @@ For multi-character info, log in once on each character and open its profession 
 - `/tw forget Name-Realm`: remove a deleted character
 - `/tw id`: print the ID of the last hovered item
 
-## La Taverne integration (optional)
+### Guild features (with La Taverne)
 
-With [La Taverne](https://github.com/Oylex/la-taverne) installed, see which guild and allied members can still take a writ or craft its item. Both players need La Taverne and Track Writ.
+- **Find a crafter:** whisper a guild member who knows the recipe, in one click
+- **Shopping list:** the items needed for the writs your members are holding
+- **Requests and offers:** ask for a writ, or give one away
+- **Ranking:** who has completed the most writs
 
 ## Languages
 

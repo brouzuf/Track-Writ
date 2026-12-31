@@ -109,6 +109,18 @@ local function characters()
   return list
 end
 
+-- Mes autres personnages (même royaume et faction) : qui peut la faire, qui l'a en cours
+function ns.Alts(writ)
+  local free, busy = {}, {}
+  for _, char in ipairs(characters()) do
+    if char ~= me and char.done then
+      if char.active[writ.quest] then busy[#busy + 1] = colored(char)
+      elseif not char.done[writ.quest] then free[#free + 1] = colored(char) end
+    end
+  end
+  return free, busy
+end
+
 local function addDetails(tooltip, writ)
   local item = C_Item.GetItemNameByID(writ.item)
   if not item then
