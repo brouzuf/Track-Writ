@@ -20,6 +20,8 @@ local function status(questID)
   return "TODO", 0.25, 1, 0.25
 end
 
+function ns.Character() return me end
+
 local function initCharacter()
   TrackWritDB = TrackWritDB or { chars = {} }
   local realm, name = GetRealmName(), UnitName("player")
@@ -160,6 +162,7 @@ TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tool
   local key, r, g, b = status(writ.quest)
   tooltip:AddLine(L[key], r, g, b)
   addDetails(tooltip, writ)
+  if ns.GuildLines then ns.GuildLines(tooltip, itemID) end
 end)
 
 SLASH_TRACKWRIT1 = "/trackwrit"

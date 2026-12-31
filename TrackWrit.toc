@@ -2,8 +2,8 @@
 ## Title: Track Writ
 ## Notes: Shows in the tooltip whether a Craftsman's Writ is done or in progress.
 ## Notes-frFR: Indique dans l'infobulle si une commission est déjà faite ou en cours.
-## Version: 0.3.1
-## OptionalDeps: Auctionator
+## Version: 0.4.0
+## OptionalDeps: Auctionator, LaTaverne
 ## SavedVariables: TrackWritDB
 ## X-License: GPL-3.0
 ## X-Credits: Données des commissions : Craftman's Helper (Emsworth), QuestieDB, Wowhead
@@ -13,3 +13,4 @@ Data\Writs.lua
 Data\TurnIns.lua
 Prices.lua
 Core.lua
+LaTaverne.lua

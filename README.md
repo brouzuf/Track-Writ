@@ -23,6 +23,10 @@ For multi-character info, log in once on each character and open its profession 
 - `/tw forget Name-Realm`: remove a deleted character
 - `/tw id`: print the ID of the last hovered item
 
+## La Taverne integration (optional)
+
+With [La Taverne](https://github.com/Oylex/la-taverne) installed, see which guild and allied members can still take a writ or craft its item. Both players need La Taverne and Track Writ.
+
 ## Languages
 
 English, French, German, Spanish (EU and Latin America), Italian, Portuguese (Brazil), Russian, Korean, Simplified and Traditional Chinese. Customer names are shown in English. Translation fixes are welcome!
