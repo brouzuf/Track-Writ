@@ -114,6 +114,7 @@ local function addDetails(tooltip, writ)
     item = writ.name
   end
   tooltip:AddDoubleLine(L.ITEM, item .. " x" .. writ.count, 1, 0.82, 0, 1, 1, 1)
+  tooltip:AddDoubleLine(L.PRICE, ns.Prices.Text(writ), 1, 0.82, 0, 1, 1, 1)
 
   local npc = writ.turnIn and ns.TurnIns[writ.turnIn]
   local where = L.UNKNOWN
@@ -169,6 +170,7 @@ SlashCmdList.TRACKWRIT = function(msg)
     print("Item ID: " .. tostring(lastItemID))
     return
   end
+  if msg:lower() == "prices" then ns.Prices.Scan() return end
   -- /tw forget Name-Realm : retire un personnage supprimé
   local forget = msg:match("^forget%s+(.+)$")
   if forget then

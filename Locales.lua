@@ -38,3 +38,23 @@ local e = extra[GetLocale()] or extra.enUS
 for i, key in ipairs({ "ITEM", "CUSTOMER", "AVAILABLE", "CRAFTERS", "OPEN_PROF", "UNKNOWN", "NOBODY" }) do
   ns.L[key] = e[i]
 end
+
+-- Prix HV, pas de prix, aucun en vente, seulement %d en vente, ouvrir l'HV, recherche de %d objets, terminé, arrêtée, âge
+local ah = {
+  enUS = { "Auction price", "no data", "none for sale", "only %d for sale", "Open the Auction House first.", "Searching prices for %d items...", "Price search finished.", "Price search stopped.", "%s ago" },
+  frFR = { "Prix à l'HV", "aucune donnée", "aucun en vente", "seulement %d en vente", "Ouvre d'abord l'hôtel des ventes.", "Recherche du prix de %d objets...", "Recherche des prix terminée.", "Recherche des prix arrêtée.", "il y a %s" },
+  deDE = { "AH-Preis", "keine Daten", "keine Angebote", "nur %d im Angebot", "Öffne zuerst das Auktionshaus.", "Suche Preise für %d Gegenstände...", "Preissuche abgeschlossen.", "Preissuche abgebrochen.", "vor %s" },
+  esES = { "Precio en subasta", "sin datos", "ninguno a la venta", "solo %d a la venta", "Abre primero la casa de subastas.", "Buscando precios de %d objetos...", "Búsqueda de precios terminada.", "Búsqueda de precios detenida.", "hace %s" },
+  itIT = { "Prezzo all'asta", "nessun dato", "nessuno in vendita", "solo %d in vendita", "Apri prima la casa d'aste.", "Ricerca dei prezzi di %d oggetti...", "Ricerca dei prezzi completata.", "Ricerca dei prezzi interrotta.", "%s fa" },
+  ptBR = { "Preço no leilão", "sem dados", "nenhum à venda", "apenas %d à venda", "Abra a casa de leilões primeiro.", "Buscando preços de %d itens...", "Busca de preços concluída.", "Busca de preços interrompida.", "há %s" },
+  ruRU = { "Цена на аукционе", "нет данных", "нет в продаже", "в продаже только %d", "Сначала откройте аукцион.", "Поиск цен на предметы: %d...", "Поиск цен завершен.", "Поиск цен остановлен.", "%s назад" },
+  koKR = { "경매장 가격", "정보 없음", "매물 없음", "매물 %d개뿐", "먼저 경매장을 여세요.", "아이템 %d개의 가격 검색 중...", "가격 검색 완료.", "가격 검색 중단.", "%s 전" },
+  zhCN = { "拍卖行价格", "无数据", "无人出售", "仅有 %d 个在售", "请先打开拍卖行。", "正在查询 %d 件物品的价格……", "价格查询完成。", "价格查询已停止。", "%s前" },
+  zhTW = { "拍賣場價格", "無資料", "無人出售", "僅有 %d 個在售", "請先開啟拍賣場。", "正在查詢 %d 件物品的價格……", "價格查詢完成。", "價格查詢已停止。", "%s前" },
+}
+ah.esMX = ah.esES
+ah.enGB = ah.enUS
+local a = ah[GetLocale()] or ah.enUS
+for i, key in ipairs({ "PRICE", "NO_PRICE", "NONE_SALE", "SHORT", "OPEN_AH", "SCANNING", "SCAN_DONE", "SCAN_STOP", "AGO" }) do
+  ns.L[key] = a[i]
+end
